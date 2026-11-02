@@ -12,6 +12,8 @@ description: >-
 
 **Role**: produce ready-to-use outreach copy (DM / Target Collaboration / email). **Only writes copy + channel/param suggestions**; fit, tier, and commission compliance go to creator-fit-scoring / creator-tier-resolver / offer-policy-checker.
 
+When the user explicitly asks to save the email in Crevideo's draft folder, use the mcp-playbook draft workflow after composing: `manage_email_drafts(action='save')` accepts full `body` and prepares its storage reference automatically. Draft saving does not authorize `send_email`. Report the saved draft ID and actual resolved recipients; disclose missing recipient identities rather than calling the whole operation complete.
+
 ## Output language
 Write every output in the **merchant's working language**, using that market's native seller terminology:
 - **US Local sellers → English**: tier / all-in take-rate / outreach waterfall / Target Collaboration / DM / sample …
