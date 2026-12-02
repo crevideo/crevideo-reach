@@ -54,7 +54,7 @@ Product onboarding is temporarily unavailable. Do not claim that an affiliate au
 Every automation create chains these 6 phases — don't jump to the final call:
 ```
 1. Shop         → list_shops if user hasn't specified one
-2. Product      → list_products, validate ACTIVATE status, pick commission rate
+2. Product      → list_products in the selected shop, resolve the exact product IDs, pick commission rate
 3. Category IDs → list_creator_categories if filter mentions categories by name
 4. Preview      → preview_target_collab with filter + first_count → preview_token
 5. Confirm      → show match count + 5 samples + warnings, ASK USER to confirm
@@ -148,7 +148,7 @@ Treat every list response as a page unless completeness is proven by the respons
 ## High-leverage gotchas (memorize)
 - **FOUR creator ID spaces** ⚠️ (the #1 cause of 101 "bad request"): `user_id` (numeric — detail / notes / find_similar seed / create_conversation / send_email) · record `id` (row UUID — tags / blacklist) · `creator_open_id` (long base64-ish — direct-TC flow only) · `unique_id` (TikTok handle — what humans type; `appoint_creator_list` + bulk `creator_unique_ids` take handles, MCP resolves internally). Rule of thumb: human inputs = handles, analytics = user_id, blacklist/tags = record id, direct-TC = open_id.
 - **Preview token**: 10-min lifetime, **one-shot** (consumed even if the create later throws), **scope-bound** to shop+filter+first_count. If a create fails, **re-run `preview_target_collab`** before retrying — don't reuse the token.
-- **Product status = ACTIVATE only**: creates hard-fail if any product isn't `ACTIVATE` (also the Copy-flow silently drops non-ACTIVATE products). Tell the user to reactivate; no workaround.
+- **Automation product eligibility**: creation prechecks the selected shop's active products by exact TikTok product ID. If the precheck reports missing IDs, tell the user the create request was not submitted and verify the original shop and product IDs. A missing ID is not proof of deactivation or a cache issue. Only suggest reactivation if a product read confirms inactivity; do not switch shops without explicit approval.
 - **`*_increment` fields are period TOTALS, not deltas** — don't read them as growth % (legacy views only; TT-official rows use plain names like gmv/orders).
 - **TT-official lists use token pagination** — tools return `page_size` rows (≤ 50) + a "Showing N of M" line. If output includes `next_page_token`, pass it back as `page_token` to continue; there is no numeric `page` param. Responses carry `latest_available_date` ("data as of") — data lags 1-2 days, a missing "today" is not zero performance. For `list_affiliate_content`, date params mirror brand-app's current performance-window request and are not guaranteed strict `video_post_time` filters until the backend changes.
 - **`detail` view rates are derived, not raw fields** (mirrors the brand-app detail drawers): product detail = Sales (AOV=GMV÷orders) + Sales-by-channel (share%) + Traffic funnel (CTR=clicks÷impressions, conversion=orders÷clicks) + Ratings + Top contents/creators; video detail = Sales (GMV/GPM/items/customers) + Conversion funnel (exposure=impressions÷views, CTR-to-views=clicks÷views, conversion=units÷clicks) + ER=(likes+comments+shares)÷views + Audience. Don't look for a "conversion_rate" field — produce/cite the derived value.
