@@ -14,6 +14,8 @@ description: >-
 
 When the user explicitly asks to save the email in Crevideo's draft folder, use the mcp-playbook draft workflow after composing: `manage_email_drafts(action='save')` accepts full `body` and prepares its storage reference automatically. Draft saving does not authorize `send_email`. Report the saved draft ID and actual resolved recipients; disclose missing recipient identities rather than calling the whole operation complete.
 
+For a new email with real recipients, select the sending shop and use `search_affiliate_creators(mode='email_recipients', shop_cipher=...)` to verify each intended recipient and obtain their TikTok `user_id`. Do not substitute ordinary search results or enrichment contacts when a recipient cannot be verified. If the user asks to save a draft, check which recipients actually appear on the saved draft. Writing copy alone does not authorize a draft or send; require the user's explicit confirmation before sending.
+
 ## Output language
 Write every output in the **merchant's working language**, using that market's native seller terminology:
 - **US Local sellers → English**: tier / all-in take-rate / outreach waterfall / Target Collaboration / DM / sample …
