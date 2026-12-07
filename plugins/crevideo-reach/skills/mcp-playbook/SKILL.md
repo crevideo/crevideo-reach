@@ -170,7 +170,8 @@ Automation DM messages support `text`, `image`, `text_image_card`, `product`, `t
 ## Contact enrichment imports
 
 - Use `manage_contact_enrichment(action='import_contacts')` for an authorized contact import. Parse CSV on the client and map `Creator Name`, `Handle ID`, `Email`, and `Phone` to the live tool schema. Send structured contact rows, not raw CSV or a file path. Keep identifiers and phone numbers as strings.
-- Confirm the target market and rows before writing. Leave overwrite and enrichment off unless the user explicitly asks for them; enrichment can consume credits. Report only backend-confirmed results. Read back with `action='list'` after an ambiguous response before retrying. If OpenAPI does not allow the import, report the error; do not substitute `add_creators` or say that the supplied contact data was saved.
+- Confirm the target market and rows before writing. For requested auto-enrichment, set `enrich_immediately=true` and select only the requested types: `basic_contact_info` (email/phone), `social_media_profiles`, `tt_creator_profile`, `tt_audience_data`. It can consume credits. `overwrite_existing=true` is the Brand "Overwrite Existing Enrichment Data" option; it is independent and must not turn on automatic enrichment. Both switches default off. Enable either only with explicit authorization.
+- Import acceptance is not evidence that every row saved, that incoming CSV values replaced existing fields, or that enrichment finished. Check the stored contacts with `action='list'` and read back before retrying an ambiguous result. If OpenAPI rejects the import, report the error instead of substituting `add_creators`.
 
 ## Conversations + email
 
