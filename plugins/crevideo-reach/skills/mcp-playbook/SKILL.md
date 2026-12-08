@@ -167,6 +167,12 @@ Treat every list response as a page unless completeness is proven by the respons
 ## Message components (summary)
 Automation DM messages support `text`, `image`, `text_image_card`, `product`, `text_products_card`, and `collab` components. Direct `send_message` supports the same native composite card meanings through its `mode` parameter. Full wire formats and the distinction between these surfaces → **`references/message-components.md`**.
 
+## Creator segment and journey counts
+
+- For Brand-equivalent counts on custom entries, use `manage_segment(action='count')` or `manage_journey(action='count')` by saved ID. The tools query saved rules for all shops in the entry's market. `action='list'` recalculates the current page by default. Set `include_rule_counts=false` only when list-reported counts are sufficient; those are not rule counts. Follow the available tool schema.
+- Segment count means matching creators. Journey count means matching creator-product pairs, not unique creators or send recipients. Count distinct stable creator IDs only after reading all `show` pages. An unavailable count is not zero.
+- Brand hides `avg_live_er` (Avg. LIVE ER) from new segment rule choices. Do not propose it for a new rule; preserve saved occurrences when viewing, counting, or editing existing segments.
+
 ## Contact enrichment imports
 
 - Use `manage_contact_enrichment(action='import_contacts')` for an authorized contact import. Parse CSV on the client and map `Creator Name`, `Handle ID`, `Email`, and `Phone` to the live tool schema. Send structured contact rows, not raw CSV or a file path. Keep identifiers and phone numbers as strings.
