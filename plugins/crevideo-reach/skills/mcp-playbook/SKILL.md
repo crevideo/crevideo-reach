@@ -2,7 +2,7 @@
 name: mcp-playbook
 description: >-
   Deep reference / playbook for correctly driving the crevideo-reach MCP — TikTok Shop affiliate (分销) and affiliate (分销) work:
-  tool map (80 tools), the affiliate create flow, TC automation-wrapper vs direct entity, Open Collaboration (OC),
+  tool map and current capability boundaries, the affiliate create flow, TC automation-wrapper vs direct entity, Open Collaboration (OC),
   read-side tool choice, filter schema, ID-space gotchas, message components, naming, reporting gotchas,
   sample approval, email centre, and debugging. Use when creating/listing/debugging outreach automations
   (TC / DM), running Open Collaborations, pulling affiliate analytics (collaboration / product /
@@ -30,33 +30,33 @@ The **deep-reference layer** for the `crevideo-reach` MCP server. The MCP itself
 The MCP exposes affiliate/distribution features. Product onboarding tools are temporarily hidden. Campaign/marketing surfaces (campaign management, `/report/*` campaign reports, creator **marketplace** discovery, custom products, brand sampling) are **not** tools here — say they're out of scope. `query_*_performance` covers **collaboration / affiliate-product / shoppable-video** (affiliate), not campaign reports.
 There is **no** natural-language→filter and **no** copy-polish endpoint — **you (the LLM) translate the user's words into structured filters yourself**, and you write/edit message copy yourself.
 
-## Tool map (80 tools, 15 groups)
+## Tool map (use the connected server catalog)
 Many tools **fold multiple endpoints behind a `view` / `action` / `scope` / `op_type` param** — pass those to drill in; don't expect one tool per endpoint.
 
-- **Automations (💳 on create):** `list_automations`, `get_automation_detail`, `get_automation_task_results`, `preview_target_collab` (free, 10-min token), `create_target_collab`, `create_dm_automation`, `create_tc_dm_automation`, `clone_and_modify_automation`, `start_automation` / `pause_automation` / `delete_automation`, `update_dm_automation_text`, `create_bulk_tc_operation`, `manage_message_templates`, `get_dm_task_message_template`.
+- **Automations (💳 on create):** `list_automations`, `query_automation_overview`, `manage_automation_archive`, `create_email_automation`, `update_email_automation_text`, `get_automation_detail`, `get_automation_task_results`, `preview_target_collab` (free, 10-min token), `create_target_collab`, `create_dm_automation`, `create_tc_dm_automation`, `clone_and_modify_automation`, `start_automation` / `pause_automation` / `delete_automation`, `update_dm_automation_text`, `create_bulk_tc_operation`, `manage_message_templates`, `get_dm_task_message_template`.
 - **TC direct entity (no automation wrapper):** `list_target_collaborations`, `get_target_collaboration_detail`, `preview_target_collab_direct`, `create_target_collab_direct`, `update_target_collab_direct`, `cancel_target_collaboration`, `add_creator_to_target_collaboration`. See "TC: two creation paths" below.
 - **Open Collaboration (OC):** `list_open_collaborations`, `get_open_collaboration_detail`, `create_open_collaboration`, `modify_open_collaboration`, `remove_open_collaboration`, `manage_open_collaboration_settings` (get/edit), `manage_open_collaboration_sample_rule` (get/edit), `remove_creator_from_open_collaboration`, `list_not_added_open_collaboration_products`, `get_open_collaboration_product_count`, `get_open_collaboration_status_counts`.
-- **Reporting (read-only, 3 tools):** `query_collaboration_performance` (`scope`: target/open/both), `query_product_performance`, `query_shoppable_video_performance`. Product/video breakdown/detail views run on **TT-official REAL-TIME data** (matches the brand-app page; video adds GPM + daily avg customers, product AOV is derived GMV÷orders); overview/trend stay on legacy aggregates — small drift between the two is expected, explain it rather than "fix" it. Breakdown lists use cursor pagination: pass each returned `next_page_token` back unchanged as `page_token`; the legacy `page` number does not advance them. **There is NO `query_ai_insight` tool — produce insight yourself by reading these three reports.**
+- **Reporting (read only):** `query_dashboard_overview` for the Brand operations dashboard; `query_reach_report` for shop, SKU and affiliate reports, plan details, LIVE and exports. `query_collaboration_performance` for target/open overviews, trends and plan lists. `query_product_performance` and `query_shoppable_video_performance` are separate legacy/real-time views, not interchangeable with Brand report metrics. Use `references/operations.md` to select the view and date bounds.
 - **Affiliate orders:** `list_affiliate_orders` (TC dimension — the canonical "我分销卖了多少" answer; `target_collaboration_id` REQUIRED), `list_customer_creator_orders` (🚨 naming trap — CA dimension, NOT distribution GMV).
 - **Creators:** `list_affiliate_creators`, `get_creator_detail`, `manage_creator_blacklist` (list/add/remove/modify), `update_creator_metadata`, `manage_segment`, `manage_journey`, `query_journey_conversion_rates`, `manage_creator_lists`, `get_creator_list_overview`, `search_affiliate_creators` (filters **or `creator_keyword` to resolve a @handle → user_id**), `find_similar_creators`, `recommend_creators` (达人罗盘 — backend match-score recommendation by product), `list_customer_advocates`, `manage_customer_advocates` (6 actions — collect/collect_history/set_notes/get_detail/list_records/get_overview; no add_tag), `manage_contact_enrichment` (add_creators is a source switch: manual/filter/list/segment/journey/target_collab).
-- **Content:** `list_affiliate_content` (TT-official REAL-TIME published videos — needs `shop_cipher`, optional date range/`account_type`/`page_token`; pass returned `next_page_token` back as `page_token` to continue), `get_affiliate_content_products`, `manage_affiliate_content` (list/add_notes — legacy row ids; use its ids for notes, not the real-time list's).
+- **Content:** `list_affiliate_content` (TT-official REAL-TIME published videos — needs `shop_cipher`, optional date range/`account_type`/`page_token`; pass returned `next_page_token` back as `page_token` to continue), `get_affiliate_content_products`, `manage_affiliate_content` (list/add_notes via affiliate content IDs; apply_authorization requires separate confirmation of scope and possible deposit; never a read or an automatic DM).
 - **DM conversations:** `list_conversations`, `get_conversation_messages` (cursor-paginated, default 20 per page), `send_message` (real outbound — `text`, `image`, `text_image_card`, or `text_products_card`; by conversation_id OR unique_id='@handle' which auto-finds/opens the thread; all modes require confirm), `search_conversations`, `create_conversation`, `list_conversation_groups`, `list_group_conversations`, `manage_conversation_groups`.
-- **Email (10 tools, LIVE):** `list_email_conversations`, `get_email_detail`, `send_email`, `reply_email`, `manage_email_templates` (CRUD), `manage_email_drafts` (CRUD), `mark_email_as_read`, `move_emails_to_trash`, `manage_email_groups` (folders — list/create/rename/delete/add/move/remove), `manage_email_trash` (list/restore/delete_permanently). `send_email` / `reply_email` are **real outbound** — confirm intent first.
+- **Email:** `list_email_assets`, `query_email_overview`, `list_email_conversations`, `get_email_detail`, `send_email`, `reply_email`, `manage_email_templates` (CRUD), `manage_email_drafts` (CRUD), `mark_email_as_read`, `move_emails_to_trash`, `manage_email_groups` (folders — list/create/rename/delete/add/move/remove), `manage_email_trash` (list/restore/delete_permanently). `send_email` / `reply_email` are **real outbound** — confirm intent first.
 - **Samples (申样):** `manage_sample_auto_approval` (get/update rules), `manage_sample_applications` (list/approve/reject the manual queue).
 - **Shop/catalog reads:** `list_shops`, `list_products`, `get_product_detail`, `list_creator_categories`.
 
-> **Renamed tools — never call the old names**: `list_email_templates` → `manage_email_templates` with `action:'list'`; `list_shop_orders` → `list_affiliate_orders`; `list_segments` / `list_journeys` → `manage_segment` / `manage_journey` with `action:'list'`. Use `manage_journey(action='list_official')` for official stages.
+> **Renamed tools — never call the old names**: `list_email_templates` → `manage_email_templates` with `action:'list'`; ordinary shop orders are unavailable (do NOT replace with `list_affiliate_orders`); `list_segments` / `list_journeys` → `manage_segment` / `manage_journey` with `action:'list'`. Use `manage_journey(action='list_official')` for official stages.
 
 ## Product-listing availability
 Product onboarding is temporarily unavailable. Do not claim that an affiliate automation creates a new TikTok Shop listing, and do not call historical product-listing tool names.
 
 ## The canonical affiliate-automation create flow
-Every automation create chains these 6 phases — don't jump to the final call:
+For filter-based TC/DM creation use these phases. For email, triggers, bulk changes, receipt drill-down and exports, read `references/operations.md` first. Never assume a locally documented tool is already deployed.
 ```
 1. Shop         → list_shops if user hasn't specified one
 2. Product      → list_products in the selected shop, resolve the exact product IDs, pick commission rate
 3. Category IDs → list_creator_categories if filter mentions categories by name
-4. Preview      → preview_target_collab with filter + first_count → preview_token
+4. Preview      → preview_target_collab with channel (TC takes precedence), filter + first_count → preview_token
 5. Confirm      → show match count + 5 samples + warnings, ASK USER to confirm
 6. Create       → create_* with preview_token + final params
 ```
@@ -74,6 +74,10 @@ Pass `region` to market-level operations, `shop_id_list` to multi-shop reads, an
 - `get_creator_detail`: select the creator.s market first and pass `region`; when a shop is known, also pass its `shop_cipher`. Never reuse a `user_id` across markets without resolving scope again.
 - `get_affiliate_content_products`: always pass the `shop_cipher` of the shop that produced the `content_id`; a shop-wide product overview without shop scope is invalid.
 - If a tool returns `Partial result` or non-empty `structuredContent.partial_errors`, report which subsection failed. Do not reinterpret missing metrics, dashes, or empty arrays from that subsection as real zero/no-data values.
+
+**Email audience:** For ordinary tasks with an email channel, set `has_email=1` when selecting creators and again at creation for filter/list sources. Use `recommend_creators(has_email=1)` for Compass. In `manage_creator_lists`, `list` accepts `has_email`; `show` accepts `creator_status` for showcase status. Never sum list counts as distinct recipients. See [audience rules](references/filters.md).
+
+**Affiliate Spark history:** Use `query_campaign_video_authorizations(video_id)` to review this brand’s requests. Reading history is not authorization to apply or spend money.
 
 **Creator source alternates** (skip preview; need `shop_cipher`): `source='manual'` takes `appoint_creator_list` = **TikTok handles** (unique_id, `@` ok) — the MCP resolves them to the right wire ID space automatically; unknown handles fail fast. `'list'` / `'segment'` / `'journey'` take IDs from the matching `manage_*` list action; `'target_collab'` (DM-only) re-targets a TC automation's creators; `'intelligent_recommend'` (**TC/combined only — needs a product**) takes `appoint_creator_list` = **creator_open_ids from `recommend_creators`** (达人罗盘 / AI Creator Compass). `clone_and_modify_automation` is filter-source-only — manual-source automations can't be cloned, create anew.
 
@@ -129,11 +133,17 @@ Treat `task_type` as the contract for interpreting TC task results. Numeric stri
 - `result: "Success!"` is an execution outcome, not a failure reason. Show failure reasons only for failed/skipped entries or explicit failure fields.
 - If `task_type` is unknown, say that the subtype is unsupported and preserve the raw result. Do not guess a task meaning, synthesize a missing reason, or force the payload into another task's table.
 
+## Email and multi-channel automation
+- For pure email use `create_email_automation`; for TC, DM or TC+DM plus email add `email_settings` to that single existing create call. Do not split the channels. `email` on the TC form is the seller contact, not the campaign sender.
+- First choose a SUCCESS sender (`list_email_assets`), read the selected shop's templates and exact versions using `manage_email_templates(list/get)`, and confirm audience, trigger, steps, attachments, schedule, charges and whether to start. Default pending. Triggered mail: one step only; no TC or fixed audience.
+- To list all tasks with email use `list_automations(automation_task_type=3)`, not just pure email. Read each channel separately. `get_automation_task_results(kind=email)` groups by creator; add TikTok `user_id` for receipts. Do not infer delivery from accepted, planned, pending, sending or needs_review.
+- `query_automation_overview` is aggregate; `query_email_overview` is by sender. For a single task use its detail and receipts. An uncertain write or timeout must not be retried automatically.
+
 ## Editing without recreate
 - `update_dm_automation_text` — replace one text body in a running DM (text components only; image/product/collab → clone instead).
-- `create_bulk_tc_operation` — 6 `action`s (`add_creators` / `remove_creators` / `add_products` / `remove_products` / `edit_settings` / `cancel`) batch-mutating the TC behind an automation. TC only — for DM-only automations, clone.
+- `create_bulk_tc_operation` — 6 `action`s (`add_creators` / `remove_creators` / `add_products` / `remove_products` / `edit_settings` / `cancel`) batch-mutating the TC behind an automation. Use exactly one of TikTok TC IDs or confirmed filters. An empty filter means ALL ongoing plans, up to 1000. Confirm shop and scope before confirm_filter_scope=true plus confirm=true. Never substitute {} for no matches.
 - `get_dm_task_message_template` — read the template a DM task actually used (diagnose "why did the wire body differ from my draft").
-- Anything else (filter / schedule / follow-up structure / non-text component) → `clone_and_modify_automation` + `delete_automation` the old one.
+- Edit one automation email snapshot with `update_email_automation_text`, not a library edit. Archive/unarchive via `manage_automation_archive`; confirm IDs. Never auto-delete the original. Check is_copyable separately from deletion permissions. Clone supports eligible filter-based types 1-3 only. For 4-7 reconstruct with explicit approval and current templates.
 
 ## Result completeness and pagination
 Treat every list response as a page unless completeness is proven by the response.
@@ -168,6 +178,7 @@ Treat every list response as a page unless completeness is proven by the respons
 Automation DM messages support `text`, `image`, `text_image_card`, `product`, `text_products_card`, and `collab` components. Direct `send_message` supports the same native composite card meanings through its `mode` parameter. Full wire formats and the distinction between these surfaces → **`references/message-components.md`**.
 
 ## Creator segment and journey counts
+- For filtered stage details use `manage_journey(action='show')` with optional external shop_id, creator_keyword, product_name and update_time_start/end (Unix seconds). Repeat identical filters on every page and deduplicate user_id only after all pages. Market-wide saved rule counts are not filtered detail totals.
 
 - For the official four-stage funnel, first call `manage_journey(action='list_official')` in the intended market. Pass four distinct official card IDs to `query_journey_conversion_rates` in this order: sample ready, content pending, content published, product ordered. Do not use custom stages or assume the catalog order. If the stage-to-ID mapping is unclear, ask rather than guess.
 - Omit `shop_id` for all shops in the market, or pass the external TikTok shop ID as a string for one shop. The result covers the current funnel, not a date range. Report current creator-product pairs separately from the rate's numerator and denominator. Use the backend's decimal ratio for display as a percentage, without capping it; a zero denominator is unavailable, not 0%.
@@ -207,6 +218,7 @@ Automation DM messages support `text`, `image`, `text_image_card`, `product`, `t
 - Blacklist / segment / journey / creator-list mutations, sample approve/reject, OC removals, email/DM sends — all need `confirm:true`. Surface the plan, then wait.
 
 ## Deep references (load on demand)
+- **`references/operations.md`** — email workflows, automation tasks, confirmed bulk plan selection, Brand report views and authorization.
 - **`references/filters.md`** — full `preview_target_collab` filter schema: every field shape, enum buckets, the ×100 / no-×100 rules, and a natural-language→filter example.
 - **`references/message-components.md`** — the 4 component types' wire formats, image OSS upload, collab-card scope, unsupported composites, and follow-up sequence wire detail.
 - **`references/debugging.md`** — the 3-layer (curl readback → wire capture → source read) debugging method, common error→cause table, Copy-flow template requirement, sample-approval radios, and the version-change history.

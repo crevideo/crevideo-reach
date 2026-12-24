@@ -12,7 +12,11 @@ description: >-
 
 **Role**: produce ready-to-use outreach copy (DM / Target Collaboration / email). **Only writes copy + channel/param suggestions**; fit, tier, and commission compliance go to creator-fit-scoring / creator-tier-resolver / offer-policy-checker.
 
+For automation requests follow mcp-playbook/references/operations.md. One combined task uses one endpoint, never several independent sends. Review sender, template body/version, audience, attachment ownership, trigger and costs. Writing copy does not authorize saving templates, starting a task, authorizing a video or sending email. Never reuse a recipient's Spark Code links.
+
 When the user explicitly asks to save the email in Crevideo's draft folder, use the mcp-playbook draft workflow after composing: `manage_email_drafts(action='save')` accepts full `body` and prepares its storage reference automatically. Draft saving does not authorize `send_email`. Report the saved draft ID and actual resolved recipients; disclose missing recipient identities rather than calling the whole operation complete.
+
+For an ordinary automation with email, explicitly select creators with email: pass `has_email=1` in the filter preview and when creating from filters or saved lists. Apply it during Compass and list lookup too. Do not sum overlapping list counts. An email on file is not a delivery guarantee. Confirm scope and costs before any submission.
 
 For a new email with real recipients, select the sending shop and use `search_affiliate_creators(mode='email_recipients', shop_cipher=...)` to verify each intended recipient and obtain their TikTok `user_id`. Do not substitute ordinary search results or enrichment contacts when a recipient cannot be verified. If the user asks to save a draft, check which recipients actually appear on the saved draft. Writing copy alone does not authorize a draft or send; require the user's explicit confirmation before sending.
 
